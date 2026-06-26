@@ -22,6 +22,19 @@ export interface GarmentColorOption {
   hex: string;
 }
 
+export interface GarmentColorVariantDraft {
+  id: string;
+  color: string;
+  hex: string;
+  imageUrl?: string;
+  rawImage?: string;
+  file?: File | null;
+  sku: string;
+  price: string;
+  stock: string;
+  designNumber: string;
+}
+
 export interface GarmentVariantDraft {
   id: string;
   size: string;

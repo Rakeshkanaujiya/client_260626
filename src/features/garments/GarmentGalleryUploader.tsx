@@ -20,9 +20,9 @@ export function GarmentGalleryUploader({
     <div className="space-y-4">
       <label
         htmlFor={inputId}
-        className="flex min-h-[120px] cursor-pointer flex-col items-center justify-center rounded-3xl border border-dashed border-amber-300 bg-amber-50/70 px-4 py-6 text-center transition hover:bg-amber-50"
+        className="flex min-h-[120px] cursor-pointer flex-col items-center justify-center rounded-3xl border border-dashed border-blue-300 bg-blue-50/70 px-4 py-6 text-center transition hover:bg-blue-50"
       >
-        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-amber-600 shadow-sm">
+        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-[#566de2] shadow-sm">
           <ImagePlus size={22} />
         </div>
         <div className="text-sm font-semibold text-slate-800">Upload gallery images</div>
@@ -44,7 +44,7 @@ export function GarmentGalleryUploader({
               <img
                 src={image.url}
                 alt={`Gallery ${index + 1}`}
-                className="h-32 w-full rounded-xl object-cover"
+                className="h-32 w-full rounded-xl bg-white p-1 object-contain"
               />
               <div className="mt-2 flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-slate-500">Slot {index + 1}</span>

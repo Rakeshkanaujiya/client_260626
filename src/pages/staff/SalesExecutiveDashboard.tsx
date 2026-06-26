@@ -212,7 +212,7 @@ const LegacySalesExecutiveDashboard = () => {
 
   const avatarColors = [
     "bg-blue-100 text-blue-700", "bg-green-100 text-green-700",
-    "bg-purple-100 text-purple-700", "bg-orange-100 text-orange-700",
+    "bg-purple-100 text-purple-700", "bg-indigo-100 text-indigo-700",
     "bg-pink-100 text-pink-700", "bg-teal-100 text-teal-700",
   ];
 
@@ -366,12 +366,12 @@ const LegacySalesExecutiveDashboard = () => {
               <TabsContent value="order">
                 {/* Selected customer banner */}
                 {!selectedRetailer ? (
-                  <div className="mb-5 flex items-center gap-3 bg-yellow-50 border border-yellow-200 rounded-xl px-4 py-3">
-                    <span className="text-yellow-500 text-lg">⚠️</span>
-                    <p className="text-sm text-yellow-700">
+                  <div className="mb-5 flex items-center gap-3 bg-blue-50 border border-blue-200 rounded-xl px-4 py-3">
+                    <span className="text-blue-600 text-lg">i</span>
+                    <p className="text-sm text-blue-700">
                       Please select a customer from the <strong>Customers</strong> tab first.
                     </p>
-                    <Button size="sm" variant="outline" className="ml-auto border-yellow-300 text-yellow-700 hover:bg-yellow-100" onClick={() => setActiveTab("retailers")}>
+                    <Button size="sm" variant="outline" className="ml-auto border-blue-300 text-blue-700 hover:bg-blue-100" onClick={() => setActiveTab("retailers")}>
                       Go to Customers
                     </Button>
                   </div>

@@ -14,9 +14,9 @@ interface CartContextType {
     garmentMeta?: CartItem["garmentMeta"]
   ) => void;
   removeFromCart:    (productId: string) => void;
-  removeVariant:     (productId: string, variantId: number | string) => void;
+  removeVariant:     (productId: string, variantId: number | string, color?: string) => void;
   updateQuantity:    (productId: string, quantity: number) => void;
-  updateVariantQty:  (productId: string, variantId: number | string, quantity: number) => void;
+  updateVariantQty:  (productId: string, variantId: number | string, quantity: number, color?: string) => void;
   clearCart:         () => void;
   cartCount:         number;
   cartTotal:         number;
@@ -41,6 +41,16 @@ const calcCount = (items: CartItem[]): number =>
     (sum, item) => sum + item.variants.reduce((s, v) => s + v.quantity, 0),
     0
   );
+
+const normalizeCartColor = (color?: string) => String(color ?? "").trim().toLowerCase();
+
+const isSameCartVariant = (
+  variant: CartVariantItem,
+  variantId: number | string,
+  color?: string
+) =>
+  variant.variantId === variantId &&
+  (color === undefined || normalizeCartColor(variant.color) === normalizeCartColor(color));
 
 // ── Provider ──────────────────────────────────────────────────────────────────
 
@@ -95,11 +105,12 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     if (quantity <= 0) return;
 
     const pId  = String(product.id);
+    const variantColor = variant.color || product.attributes?.color || "";
     // FIX: removed invalid `garmentMeta` reference — use variant.color or product color directly
     const vItem: CartVariantItem = {
       variantId: variant.id,
       size:      variant.size  || "",
-      color:     variant.color || product.attributes?.color || "",
+      color:     variantColor,
       price:     variant.rate  || variant.mrp || product.price,
       mrp:       variant.mrp   || product.price,
       quantity,
@@ -113,7 +124,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       let newItems: CartItem[];
       if (existingProduct) {
         // Product already in cart — update or add variant
-        const hasVariant = existingProduct.variants.find((v) => v.variantId === variant.id);
+        const hasVariant = existingProduct.variants.find((v) =>
+          isSameCartVariant(v, variant.id, variantColor)
+        );
         newItems = prev.items.map((item) =>
           item.productId !== pId
             ? item
@@ -121,7 +134,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
                 ...item,
                 variants: hasVariant
                   ? item.variants.map((v) =>
-                      v.variantId === variant.id
+                      isSameCartVariant(v, variant.id, variantColor)
                         ? { ...v, quantity: v.quantity + quantity }
                         : v
                     )
@@ -141,7 +154,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             businessTypeId: product.business_type_id ?? null,
             attributes:     product.attributes ?? {},
             variants:       [vItem],
-            color:          variant.color || product.attributes?.color || "",
+            color:          variantColor,
           },
         ];
       }
@@ -172,6 +185,10 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       stock: variant.qty,
       rack: variant.rack || "",
       setQuantity: variant.setQuantity,
+      image: garmentMeta?.selectedImage,
+      sku: garmentMeta?.selectedSku,
+      designNumber: garmentMeta?.designNumber,
+      colorStock: garmentMeta?.selectedStock,
     }));
 
     setCart((prev) => {
@@ -186,13 +203,17 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
           incomingVariants.forEach((incomingVariant) => {
             const existingIndex = mergedVariants.findIndex(
               (variant) =>
-                variant.variantId === incomingVariant.variantId &&
-                variant.color === incomingVariant.color
+                isSameCartVariant(
+                  variant,
+                  incomingVariant.variantId,
+                  incomingVariant.color
+                )
             );
 
             if (existingIndex >= 0) {
               mergedVariants[existingIndex] = {
                 ...mergedVariants[existingIndex],
+                ...incomingVariant,
                 quantity: mergedVariants[existingIndex].quantity + incomingVariant.quantity,
                 setQuantity: (mergedVariants[existingIndex].setQuantity ?? 0) + (incomingVariant.setQuantity ?? 0),
               };
@@ -213,7 +234,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
           {
             productId: pId,
             productName: product.name,
-            image: product.image ?? null,
+            image: garmentMeta?.selectedImage || product.image || null,
             brand: product.brand || product.attributes?.brand || "",
             model: product.model || product.attributes?.model || "",
             businessTypeId: product.business_type_id ?? null,
@@ -296,13 +317,22 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   };
 
   // ── removeVariant — remove one size from a product ───────────────────────
-  const removeVariant = (productId: string, variantId: number | string) => {
+  const removeVariant = (
+    productId: string,
+    variantId: number | string,
+    color?: string
+  ) => {
     setCart((prev) => {
       const newItems = prev.items
         .map((item) =>
           item.productId !== productId
             ? item
-            : { ...item, variants: item.variants.filter((v) => v.variantId !== variantId) }
+            : {
+                ...item,
+                variants: item.variants.filter(
+                  (variant) => !isSameCartVariant(variant, variantId, color)
+                ),
+              }
         )
         .filter((item) => item.variants.length > 0); // remove product if no variants left
       return { items: newItems, total: calcTotal(newItems) };
@@ -328,8 +358,16 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   };
 
   // ── updateVariantQty — update qty of a specific size ─────────────────────
-  const updateVariantQty = (productId: string, variantId: number | string, quantity: number) => {
-    if (quantity <= 0) { removeVariant(productId, variantId); return; }
+  const updateVariantQty = (
+    productId: string,
+    variantId: number | string,
+    quantity: number,
+    color?: string
+  ) => {
+    if (quantity <= 0) {
+      removeVariant(productId, variantId, color);
+      return;
+    }
     setCart((prev) => {
       const newItems = prev.items.map((item) =>
         item.productId !== productId
@@ -337,7 +375,9 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
           : {
               ...item,
               variants: item.variants.map((v) =>
-                v.variantId === variantId ? { ...v, quantity } : v
+                isSameCartVariant(v, variantId, color)
+                  ? { ...v, quantity }
+                  : v
               ),
             }
       );

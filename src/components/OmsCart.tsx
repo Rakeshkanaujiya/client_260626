@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { type KeyboardEvent, type MouseEvent, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -16,11 +17,12 @@ interface OmsCartProps {
   onAddSuccess?: () => void;
   canAddToCart?: boolean;
   onAddBlocked?: () => void;
+  detailsMode?: boolean;
 }
 
 function resolveProductColor(product: Partial<Product>): string {
   // 1. Top-level color column
-  const direct = String((product as any).color ?? "").trim();
+  const direct = String(product.color ?? "").trim();
   if (direct && direct !== "null" && direct !== "undefined") return direct;
 
   // 2. attributes.color (exact key)
@@ -45,7 +47,10 @@ const OmsCart: React.FC<OmsCartProps> = ({
   onAddSuccess,
   canAddToCart = true,
   onAddBlocked,
+  detailsMode = false,
 }) => {
+  const navigate = useNavigate();
+  const location = useLocation();
   const {
     cart,
     addToCart,
@@ -108,11 +113,38 @@ const OmsCart: React.FC<OmsCartProps> = ({
     onAddSuccess?.();
   };
 
+  const openDetails = () => {
+    if (detailsMode) return;
+    navigate(`/products/${product.id}`, {
+      state: { product, returnTo: location.pathname },
+    });
+  };
+
+  const handleCardClick = (event: MouseEvent<HTMLDivElement>) => {
+    if ((event.target as HTMLElement).closest("button, input, select, textarea, a, [role='button']")) {
+      return;
+    }
+    openDetails();
+  };
+
+  const handleCardKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (detailsMode || event.target !== event.currentTarget) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      openDetails();
+    }
+  };
+
   return (
     <div
+      role={detailsMode ? undefined : "link"}
+      tabIndex={detailsMode ? undefined : 0}
+      aria-label={detailsMode ? undefined : `View details for ${product.name}`}
+      onClick={handleCardClick}
+      onKeyDown={handleCardKeyDown}
       className={`bg-white rounded-xl border shadow-sm overflow-hidden flex flex-col h-full hover:shadow-md transition-all duration-200 ${
         inCartCount > 0 ? "border-blue-300 ring-1 ring-blue-100" : "border-gray-100 hover:border-blue-200"
-      }`}
+      } ${detailsMode ? "" : "cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500"}`}
     >
       {/* Product Image */}
       {imageUrl && !imgError ? (

@@ -65,7 +65,7 @@ const CartSettingsPage = () => {
                     onClick={() => setSettings((current) => ({ ...current, cardsPerRow: option }))}
                     className={`rounded-2xl border px-4 py-4 text-sm font-semibold transition ${
                       settings.cardsPerRow === option
-                        ? "border-slate-900 bg-slate-900 text-white"
+                        ? "border-[#566de2] bg-[#566de2] text-white"
                         : "border-slate-200 bg-slate-50 text-slate-700 hover:border-blue-300 hover:bg-blue-50"
                     }`}
                   >
@@ -109,7 +109,7 @@ const CartSettingsPage = () => {
             </section>
 
             <div className="flex justify-end">
-              <Button onClick={saveSettings} className="gap-2 bg-slate-900 text-white hover:bg-slate-800">
+              <Button onClick={saveSettings} className="gap-2 bg-[#566de2] text-white hover:bg-[#3e55c8]">
                 <Save size={15} />
                 Save Cart Settings
               </Button>

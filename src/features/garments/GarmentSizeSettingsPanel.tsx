@@ -27,10 +27,10 @@ export function GarmentSizeSettingsPanel({ userId }: GarmentSizeSettingsPanelPro
   };
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-amber-100 bg-white shadow-sm">
-      <div className="border-b border-amber-100 bg-gradient-to-r from-amber-50 via-white to-orange-50 px-5 py-4">
+    <div className="overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-sm">
+      <div className="border-b border-blue-100 bg-gradient-to-r from-blue-50 via-white to-indigo-50 px-5 py-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-500 text-white shadow-sm">
+          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#566de2] text-white shadow-sm">
             <Ruler size={18} />
           </div>
           <div>
@@ -50,8 +50,8 @@ export function GarmentSizeSettingsPanel({ userId }: GarmentSizeSettingsPanelPro
               onClick={() => toggleSystem(system.key)}
               className={`w-full rounded-2xl border px-4 py-3 text-left transition ${
                 active
-                  ? "border-slate-900 bg-slate-900 text-white shadow-sm"
-                  : "border-slate-200 bg-slate-50 text-slate-700 hover:border-amber-300 hover:bg-amber-50"
+                  ? "border-[#566de2] bg-[#566de2] text-white shadow-sm"
+                  : "border-slate-200 bg-slate-50 text-slate-700 hover:border-blue-300 hover:bg-blue-50"
               }`}
             >
               <div className="flex items-center justify-between gap-3">
@@ -71,7 +71,7 @@ export function GarmentSizeSettingsPanel({ userId }: GarmentSizeSettingsPanelPro
         })}
 
         <div className="flex justify-end pt-2">
-          <Button onClick={handleSave} className="gap-2 bg-amber-500 text-white hover:bg-amber-600">
+          <Button onClick={handleSave} className="gap-2 bg-[#566de2] text-white hover:bg-[#3e55c8]">
             <Save size={15} />
             Save Size Settings
           </Button>

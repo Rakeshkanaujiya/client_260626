@@ -111,7 +111,7 @@ export function GarmentSingleSelect({
             announceGarmentDropdownOpen(dropdownId);
           }
         }}
-        className="flex min-h-[44px] w-full items-center justify-between rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm shadow-sm transition hover:border-slate-300"
+        className="flex h-9 w-full items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm shadow-sm transition hover:border-slate-300"
       >
         <span className={value ? "text-slate-900" : "text-slate-400"}>
           {value || `Select ${fieldLabel}`}
@@ -124,15 +124,15 @@ export function GarmentSingleSelect({
             <div
               ref={panelRef}
               style={{ top: panelStyle.top, left: panelStyle.left, width: panelStyle.width }}
-              className="fixed z-[200] rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl"
+              className="fixed z-[200] rounded-xl border border-slate-200 bg-white p-2.5 shadow-2xl"
             >
-              <div className="relative mb-3">
+              <div className="relative mb-2.5">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder={`Search ${fieldLabel}`}
-                  className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-sm focus:border-amber-400 focus:outline-none"
+                  className="h-9 w-full rounded-lg border border-slate-200 py-1.5 pl-9 pr-3 text-sm focus:border-[#566de2] focus:outline-none"
                 />
               </div>
 
@@ -145,10 +145,10 @@ export function GarmentSingleSelect({
                       onChange(option);
                       setOpen(false);
                     }}
-                    className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-sm transition ${
+                    className={`flex w-full items-center justify-between rounded-md px-3 py-1.5 text-sm transition ${
                       value === option
-                        ? "bg-slate-900 text-white"
-                        : "text-slate-700 hover:bg-amber-50"
+                        ? "bg-[#566de2] text-white"
+                        : "text-slate-700 hover:bg-blue-50"
                     }`}
                   >
                     {option}
@@ -157,12 +157,12 @@ export function GarmentSingleSelect({
                 ))}
               </div>
 
-              <div className="mt-3 flex gap-2 border-t border-slate-100 pt-3">
+              <div className="mt-2.5 grid grid-cols-[minmax(0,1fr)_48px] items-center gap-3 border-t border-slate-100 pt-2.5">
                 <input
                   value={customValue}
                   onChange={(event) => setCustomValue(event.target.value)}
                   placeholder={`Add ${fieldLabel}`}
-                  className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-amber-400 focus:outline-none"
+                  className="h-9 min-w-0 rounded-lg border border-slate-200 px-3 py-1.5 text-sm focus:border-[#566de2] focus:outline-none"
                 />
                 <button
                   type="button"
@@ -176,9 +176,9 @@ export function GarmentSingleSelect({
                     setCustomValue("");
                     setOpen(false);
                   }}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500 text-white transition hover:bg-amber-600"
+                  className="inline-flex h-10 w-12 items-center justify-center rounded-lg bg-[#566de2] text-white shadow-sm transition hover:bg-[#3e55c8]"
                 >
-                  <Plus size={16} />
+                  <Plus size={18} />
                 </button>
               </div>
             </div>,

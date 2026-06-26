@@ -1,7 +1,5 @@
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import Navbar from "@/components/Navbar";
-import Sidebar from "@/components/Sidebar";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
 import { apiUrl } from "@/url";

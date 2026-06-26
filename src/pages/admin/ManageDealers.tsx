@@ -13,7 +13,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import Navbar from "@/components/Navbar";
-import Sidebar from "@/components/Sidebar";
 import { toast } from "sonner";
 import { formatDate } from "@/lib/utils";
 import { apiUrl } from "@/url";
@@ -59,19 +58,45 @@ const emptyFormData: DealerFormData = {
   business_type_id: "",
 };
 
+const getApiErrorMessage = (result: any, fallback: string) => {
+  if (!result) return fallback;
+  if (typeof result.message === "string") return result.message;
+  if (typeof result.error === "string") return result.error;
+  if (typeof result.messages === "string") return result.messages;
+  if (typeof result.messages?.error === "string") return result.messages.error;
+
+  if (result.messages && typeof result.messages === "object") {
+    const firstMessage = Object.values(result.messages).find(
+      (message) => typeof message === "string"
+    );
+    if (firstMessage) return firstMessage;
+  }
+
+  return fallback;
+};
+
+// Normalizes any API response shape into a safe array.
+// Prevents the whole page from crashing (white screen) if the API
+// ever returns {error: ...}, {data: [...]}, null, or anything non-array.
+const toSafeArray = (payload: any): any[] => {
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.data)) return payload.data;
+  return [];
+};
+
 const ManageDealers = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [formData, setFormData] = useState(emptyFormData);
   const [isLoading, setIsLoading] = useState(false);
-  const [dealers, setDealers] = useState([]);
-  const [filteredDealers, setFilteredDealers] = useState([]);
+  const [dealers, setDealers] = useState<Dealer[]>([]);
+  const [filteredDealers, setFilteredDealers] = useState<Dealer[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const { user, isAuthenticated } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [currentDealer, setCurrentDealer] = useState(null);
+  const [currentDealer, setCurrentDealer] = useState<Dealer | null>(null);
   const navigate = useNavigate();
-  const [businessTypes, setBusinessTypes] = useState([]);
+  const [businessTypes, setBusinessTypes] = useState<any[]>([]);
 
   useEffect(() => {
     const fetchBusinessTypes = async () => {
@@ -80,10 +105,11 @@ const ManageDealers = () => {
         const res = await fetch(`${apiUrl}/dealers/business-types`, {
           headers: { Authorization: `Bearer ${token}` },
         });
-        const data = await res.json();
-        setBusinessTypes(data);
+        const data = await res.json().catch(() => null);
+        setBusinessTypes(toSafeArray(data));
       } catch (error) {
         console.error("Failed to fetch business types:", error);
+        setBusinessTypes([]);
       }
     };
     fetchBusinessTypes();
@@ -109,11 +135,14 @@ const ManageDealers = () => {
           },
         });
         if (!response.ok) throw new Error("Failed to fetch Dealers");
-        const data = await response.json();
-        setDealers(data);
-        setFilteredDealers(data);
+        const data = await response.json().catch(() => null);
+        const safeData = toSafeArray(data);
+        setDealers(safeData);
+        setFilteredDealers(safeData);
       } catch (error) {
         console.error("Failed to fetch Dealers:", error);
+        setDealers([]);
+        setFilteredDealers([]);
       }
     };
     fetchDealers();
@@ -165,18 +194,20 @@ const ManageDealers = () => {
 
   const validateDealerForm = () => {
     const { username, name, email, phone } = formData;
-    if (!username || !name || !email || !phone) {
+    if ((isEditing && !username) || !name || !email || !phone) {
       toast.error("Please fill all required fields");
       return false;
     }
-    const existingDealer = dealers.find(
-      (d) =>
-        d.username.toLowerCase() === username.toLowerCase() &&
-        (!isEditing || d.id !== currentDealer?.id)
-    );
-    if (existingDealer) {
-      toast.error("Username already exists");
-      return false;
+    if (username) {
+      const existingDealer = dealers.find(
+        (d) =>
+          d.username.toLowerCase() === username.toLowerCase() &&
+          (!isEditing || d.id !== currentDealer?.id)
+      );
+      if (existingDealer) {
+        toast.error("Username already exists");
+        return false;
+      }
     }
     return true;
   };
@@ -197,9 +228,9 @@ const ManageDealers = () => {
           headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
           body: JSON.stringify(formData),
         });
-        const result = await res.json();
+        const result = await res.json().catch(() => null);
         if (!res.ok) {
-          toast.error(result.message || "Failed to update dealer");
+          toast.error(getApiErrorMessage(result, "Failed to update dealer"));
           return;
         }
         toast.success("Dealer updated successfully");
@@ -207,7 +238,6 @@ const ManageDealers = () => {
       } else {
         const payload = {
           ...formData,
-          dealer_id: String(user?.id ?? ""),
           role: "dealer",
           gst: "",
           master_id: 29,
@@ -217,9 +247,9 @@ const ManageDealers = () => {
           headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
-        const result = await res.json();
+        const result = await res.json().catch(() => null);
         if (!res.ok) {
-          toast.error(result.message || "Failed to create dealer");
+          toast.error(getApiErrorMessage(result, "Failed to create dealer"));
           return;
         }
         toast.success("Dealer added successfully");
@@ -229,14 +259,15 @@ const ManageDealers = () => {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error("Failed to fetch updated dealer list");
-      const updated = await response.json();
-      setDealers(updated);
-      setFilteredDealers(updated);
+      const updated = await response.json().catch(() => null);
+      const safeUpdated = toSafeArray(updated);
+      setDealers(safeUpdated);
+      setFilteredDealers(safeUpdated);
       setIsDialogOpen(false);
 
     } catch (error) {
       console.error("Error saving dealer:", error);
-      toast.error("Failed to save dealer");
+      toast.error(error instanceof Error ? error.message : "Failed to save dealer");
     } finally {
       setIsLoading(false);
     }
@@ -260,9 +291,10 @@ const ManageDealers = () => {
       const response = await fetch(baseUrl, {
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       });
-      const updated = await response.json();
-      setDealers(updated);
-      setFilteredDealers(updated);
+      const updated = await response.json().catch(() => null);
+      const safeUpdated = toSafeArray(updated);
+      setDealers(safeUpdated);
+      setFilteredDealers(safeUpdated);
     } catch (error) {
       console.error("Failed to delete dealer:", error);
       toast.error("Failed to delete dealer");
@@ -454,9 +486,16 @@ const ManageDealers = () => {
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-1.5">
                         <Label htmlFor="username" className="text-sm font-medium text-gray-700 flex items-center gap-1">
-                          <User className="h-3.5 w-3.5 text-gray-400" /> Username <span className="text-red-500">*</span>
+                          <User className="h-3.5 w-3.5 text-gray-400" /> Username {isEditing && <span className="text-red-500">*</span>}
                         </Label>
-                        <Input id="username" name="username" value={formData.username} onChange={handleInputChange} placeholder="e.g. johndoe123" required />
+                        <Input
+                          id="username"
+                          name="username"
+                          value={formData.username}
+                          onChange={handleInputChange}
+                          placeholder={isEditing ? "e.g. johndoe123" : "Leave empty to auto-generate"}
+                          required={isEditing}
+                        />
                       </div>
                       <div className="space-y-1.5">
                         <Label htmlFor="name" className="text-sm font-medium text-gray-700 flex items-center gap-1">

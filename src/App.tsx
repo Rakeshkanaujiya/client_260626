@@ -31,6 +31,9 @@ import ManageCustomFields from "./pages/dealer/ManageCustomFields";
 import Profile from "./components/Profile";
 import GarmentSizeSettingsPage from "./pages/dealer/GarmentSizeSettingsPage";
 import CartSettingsPage from "./pages/dealer/CartSettingsPage";
+import Stockmovementreport from "./components/Stockmovementreport";
+import ProductDetailsPage from "./pages/ProductDetailsPage";
+import ProductDetailsQaPreview from "./pages/ProductDetailsQaPreview";
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -57,6 +60,7 @@ const App = () => (
               <Route path="/retailer/profile" element={<Layout><RetailerProfile /></Layout>} />
               <Route path="/dealer/cart" element={<Layout><Cart /></Layout>} />
               <Route path="/dealer/takeorder" element={<Layout><TakeOrder /></Layout>} />
+              <Route path="/dealer/stock-movement" element={<Layout><Stockmovementreport /></Layout>} />
               <Route path="/dealer/orders" element={<Layout><DealerOrders /></Layout>} />
               <Route path="/dealer/products" element={<Layout><ManageProducts /></Layout>} />
               <Route path="/dealer/products/add" element={<AddProduct />} />
@@ -66,6 +70,8 @@ const App = () => (
               <Route path="/dealer/custom-fields" element={<ManageCustomFields />} />
               <Route path="/dealer/garment-size-settings" element={<GarmentSizeSettingsPage />} />
               <Route path="/dealer/cart-settings" element={<CartSettingsPage />} />
+              <Route path="/products/:productId" element={<ProductDetailsPage />} />
+              <Route path="/qa/product-details" element={<ProductDetailsQaPreview />} />
               <Route path="/staff/sales_report" element={<Layout><Orders /></Layout>} />
               <Route path="/staff/take_order" element={<Layout><SalesExecutiveDashboard /></Layout>} />
               <Route path="/staff/" element={<Layout><StaffDashboard /></Layout>} />

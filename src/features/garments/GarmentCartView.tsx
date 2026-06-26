@@ -112,7 +112,15 @@ export function GarmentCartView() {
             brand: item.brand,
             model: item.model || "",
             business_type_id: item.businessTypeId,
-            garment_meta: item.garmentMeta,
+            garment_meta: {
+              ...item.garmentMeta,
+              selectedColor: variant.color,
+              selectedImage: variant.image || item.garmentMeta?.selectedImage,
+              selectedSku: variant.sku || item.garmentMeta?.selectedSku,
+              designNumber: variant.designNumber || item.garmentMeta?.designNumber,
+              selectedPrice: variant.price,
+              selectedStock: variant.colorStock ?? item.garmentMeta?.selectedStock,
+            },
             set_quantity: variant.setQuantity ?? 0,
           },
         }))
@@ -175,7 +183,14 @@ export function GarmentCartView() {
         ) : (
           <div className="divide-y divide-slate-200">
             {cart.items.map((item) => {
-              const imageSrc = item.garmentMeta?.galleryImages?.[0] || getImageUrl(item.image) || FALLBACK_IMAGE;
+              const imageSrc =
+                item.variants.find((variant) => variant.image)?.image ||
+                item.garmentMeta?.galleryImages?.[0] ||
+                getImageUrl(item.image) ||
+                FALLBACK_IMAGE;
+              const itemColors = Array.from(
+                new Set(item.variants.map((variant) => variant.color).filter(Boolean))
+              );
               const itemPieces = item.variants.reduce((sum, variant) => sum + variant.quantity, 0);
               const itemTotal = item.variants.reduce((sum, variant) => sum + variant.price * variant.quantity, 0);
 
@@ -194,7 +209,7 @@ export function GarmentCartView() {
 
                     <div className="flex-1 min-w-0 flex flex-col justify-between">
                       <div>
-                        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-700">
+                        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue-700">
                           {item.garmentMeta?.designNumber || "Design"}
                         </div>
                         <h2 className="mt-1 text-base sm:text-lg font-bold leading-tight text-slate-900 truncate">
@@ -211,11 +226,14 @@ export function GarmentCartView() {
                               {item.garmentMeta.fabricType}
                             </span>
                           )}
-                          {item.garmentMeta?.selectedColor && (
-                            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
-                              {item.garmentMeta.selectedColor}
+                          {itemColors.map((color) => (
+                            <span
+                              key={color}
+                              className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700"
+                            >
+                              {color}
                             </span>
-                          )}
+                          ))}
                         </div>
                         <p className="mt-1 text-xs text-slate-500">
                           {itemPieces} piece{itemPieces !== 1 ? "s" : ""} across {item.variants.length} size
@@ -242,10 +260,15 @@ export function GarmentCartView() {
                         >
                           {/* Row 1: Size chip + Rate */}
                           <div className="flex items-center justify-between gap-2 mb-3">
-                            <div className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1 shrink-0">
+                            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#566de2] px-3 py-1 shrink-0">
                               <span className="text-xs font-semibold text-slate-300">Size:</span>
                               <span className="text-xs font-bold text-white">{variant.size || "Single"}</span>
                             </div>
+                            {variant.color ? (
+                              <div className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                                {variant.color}
+                              </div>
+                            ) : null}
                             <div className="flex items-center gap-1.5 shrink-0">
                               <span className="text-xs text-slate-500">Rate:</span>
                               <span className="text-sm font-bold text-slate-900">{formatCurrency(variant.price)}</span>
@@ -260,10 +283,15 @@ export function GarmentCartView() {
                                 type="button"
                                 onClick={() =>
                                   variant.quantity <= 1
-                                    ? removeVariant(item.productId, variant.variantId)
-                                    : updateVariantQty(item.productId, variant.variantId, variant.quantity - 1)
+                                    ? removeVariant(item.productId, variant.variantId, variant.color)
+                                    : updateVariantQty(
+                                        item.productId,
+                                        variant.variantId,
+                                        variant.quantity - 1,
+                                        variant.color
+                                      )
                                 }
-                                className="flex h-8 w-8 items-center justify-center text-slate-700 transition hover:bg-amber-50"
+                                className="flex h-8 w-8 items-center justify-center text-slate-700 transition hover:bg-blue-50"
                               >
                                 <Minus size={16} />
                               </button>
@@ -273,9 +301,14 @@ export function GarmentCartView() {
                               <button
                                 type="button"
                                 onClick={() =>
-                                  updateVariantQty(item.productId, variant.variantId, variant.quantity + 1)
+                                  updateVariantQty(
+                                    item.productId,
+                                    variant.variantId,
+                                    variant.quantity + 1,
+                                    variant.color
+                                  )
                                 }
-                                className="flex h-8 w-8 items-center justify-center text-slate-700 transition hover:bg-amber-50"
+                                className="flex h-8 w-8 items-center justify-center text-slate-700 transition hover:bg-blue-50"
                               >
                                 <Plus size={16} />
                               </button>
@@ -292,7 +325,9 @@ export function GarmentCartView() {
                             {/* Delete */}
                             <button
                               type="button"
-                              onClick={() => removeVariant(item.productId, variant.variantId)}
+                              onClick={() =>
+                                removeVariant(item.productId, variant.variantId, variant.color)
+                              }
                               className="shrink-0 text-sm font-medium text-slate-400 hover:text-red-500 transition whitespace-nowrap flex items-center gap-1"
                             >
                               <Trash2 size={13} />
@@ -343,7 +378,7 @@ export function GarmentCartView() {
             <select
               value={selectedRetailerId}
               onChange={(e) => setSelectedRetailerId(e.target.value)}
-              className="h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm text-slate-700 focus:border-amber-400 focus:outline-none"
+              className="h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm text-slate-700 focus:border-[#566de2] focus:outline-none"
             >
               <option value="">Select Retailer</option>
               {retailers.map((retailer) => (
@@ -374,7 +409,7 @@ export function GarmentCartView() {
             type="button"
             onClick={submitOrder}
             disabled={submitting || cart.items.length === 0}
-            className="h-12 w-full rounded-full bg-[#5d78ff] text-base font-semibold text-white hover:bg-[#5d78ff]/90 disabled:pointer-events-none disabled:bg-slate-200 disabled:text-slate-500"
+            className="h-12 w-full rounded-full bg-[#566de2] text-base font-semibold text-white hover:bg-[#3e55c8] disabled:pointer-events-none disabled:bg-slate-200 disabled:text-slate-500"
           >
             <ShoppingBag size={16} className="mr-2" />
             {submitting ? "Submitting..." : "Proceed to Booking"}

@@ -53,7 +53,7 @@ export function GarmentBookingPage({ dealerId, title, subtitle }: GarmentBooking
 
   return (
     <MainLayout>
-      <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(251,191,36,0.18),_transparent_28%),linear-gradient(180deg,_#fffdf8_0%,_#ffffff_32%,_#f8fafc_100%)] px-4 py-6">
+      <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(86,109,226,0.16),_transparent_28%),linear-gradient(180deg,_#f8fbff_0%,_#ffffff_32%,_#f8fafc_100%)] px-4 py-6">
         <div className="mx-auto max-w-7xl">
           {loading ? (
             <div className="rounded-[28px] border border-slate-200 bg-white px-6 py-20 text-center text-sm font-medium text-slate-500 shadow-sm">

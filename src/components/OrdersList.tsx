@@ -74,6 +74,20 @@ interface LinePricing {
   mrp: number;
 }
 
+type PrintableOrder = Order & {
+  storeName?: string;
+  ledger_name?: string;
+  retailer_phone?: string;
+  retailer_address?: string;
+  dealer_company?: string;
+  companyName?: string;
+  order_by_name?: string;
+  dealer_phone?: string;
+  order_by_phone?: string;
+  dealer_address?: string;
+  order_by_address?: string;
+};
+
 interface MobileOrderItem {
   key: string;
   srNo: number;
@@ -103,6 +117,13 @@ const escapeHtml = (value: string) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+
+const firstPopulatedValue = (...values: unknown[]) => {
+  const value = values.find(
+    (candidate) => candidate !== undefined && candidate !== null && String(candidate).trim() !== ""
+  );
+  return value === undefined ? "-" : String(value);
+};
 
 const formatMoney = (value: number) =>
   Number(value || 0).toLocaleString("en-IN", {
@@ -321,22 +342,70 @@ const OrdersList: React.FC<OrdersListProps> = ({
     if (!invoiceWindow) return;
 
     const orderDate = new Date(order.createdAt);
+    const orderData = order as PrintableOrder;
+    const consignee = retailers.find(
+      (retailer) => String(retailer.id) === String(order.retailerId)
+    ) as (Retailer & { store_name?: string }) | undefined;
+    const salesPerson = (
+      staff.find((staffMember) => String(staffMember.id) === String(order.order_by_id)) ||
+      (String(user?.id) === String(order.order_by_id) ? user : undefined)
+    );
+    const consigneeName = firstPopulatedValue(
+      order.ledgerName,
+      orderData.storeName,
+      orderData.ledger_name,
+      consignee?.ledger_name,
+      consignee?.store_name,
+      order.retailerName,
+      consignee?.name
+    );
+    const consigneePhone = firstPopulatedValue(
+      order.retailerPhone,
+      orderData.retailer_phone,
+      consignee?.phone
+    );
+    const consigneeAddress = firstPopulatedValue(
+      order.retailerAddress,
+      orderData.retailer_address,
+      consignee?.address
+    );
+    const partyName = firstPopulatedValue(
+      order.dealerCompanyName,
+      orderData.dealer_company,
+      orderData.companyName,
+      salesPerson?.company_name,
+      orderData.order_by_name,
+      order.order_by,
+      salesPerson?.name
+    );
+    const partyPhone = firstPopulatedValue(
+      order.dealerPhone,
+      orderData.dealer_phone,
+      orderData.order_by_phone,
+      salesPerson?.phone
+    );
+    const partyAddress = firstPopulatedValue(
+      order.dealerAddress,
+      orderData.dealer_address,
+      orderData.order_by_address,
+      salesPerson?.address
+    );
     const commonMetaHtml = `
       <div class="meta-grid">
         <div class="meta-card">
           <div class="meta-title">Consignee Details</div>
           <div class="meta-body">
-            <div><strong>To:</strong> ${escapeHtml(order.ledgerName || "-")}</div>
-            <div><strong>Phone:</strong> ${escapeHtml(order.retailerPhone || "-")}</div>
-            <div><strong>Address:</strong> ${escapeHtml(order.retailerAddress || "-")}</div>
+            <div><strong>To:</strong> ${escapeHtml(consigneeName)}</div>
+            <div><strong>Phone:</strong> ${escapeHtml(consigneePhone)}</div>
+            <div><strong>Address:</strong> ${escapeHtml(consigneeAddress)}</div>
           </div>
         </div>
         <div class="meta-card">
           <div class="meta-title">Party Details</div>
           <div class="meta-body">
-            <div><strong>Sale By:</strong> ${escapeHtml(order.dealerCompanyName || "-")}</div>
-            <div><strong>Phone:</strong> ${escapeHtml(order.dealerPhone ?? "-")}</div>
-            <div><strong>Address:</strong> ${escapeHtml(order.dealerAddress || "-")}</div>
+            <div><strong>Sale By:</strong> ${escapeHtml(partyName)}</div>
+            <div><strong>Phone:</strong> ${escapeHtml(partyPhone)}</div>
+            <div><strong>Address:</strong> ${escapeHtml(partyAddress)}</div>
           </div>
         </div>
         <div class="meta-card">
@@ -817,7 +886,7 @@ const OrdersList: React.FC<OrdersListProps> = ({
                 <SelectItem value="all">All Customers</SelectItem>
                 {retailers.map((r) => (
                   <SelectItem key={r.id} value={String(r.id)}>
-                    {r.store_name}
+                    {(r as any).store_name ?? r.name ?? (r as any).ledger_name ?? "Customer"}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -1102,7 +1171,7 @@ const OrdersList: React.FC<OrdersListProps> = ({
                                         onClick={() => handlePrintInvoice(selectedOrder)}
                                       >
                                         <Printer className="mr-2 h-4 w-4" />
-                                        Print Invoice
+                                        Print Order
                                       </Button>
                                     </div>
                                   </>
@@ -1271,7 +1340,7 @@ const OrdersList: React.FC<OrdersListProps> = ({
                                     onClick={() => handlePrintInvoice(selectedOrder)}
                                   >
                                     <Printer className="mr-2 h-4 w-4" />
-                                    Print Invoice
+                                    Print Order
                                   </Button>
                                 </div>
                                   </>

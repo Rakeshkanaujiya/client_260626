@@ -132,6 +132,14 @@ const Sidebar = ({
             <ClipboardList className="h-5 w-5 shrink-0" />
             {!collapsed && <span>Create Order</span>}
           </Link>
+
+          <Link
+            to="/dealer/stock-movement"
+            className={linkClasses("/dealer/stock-movement")}
+          >
+            <ClipboardList className="h-5 w-5 shrink-0" />
+            {!collapsed && <span>Order Outstandings</span>}
+          </Link>
         </>
       );
     }

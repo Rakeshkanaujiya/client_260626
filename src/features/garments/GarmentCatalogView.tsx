@@ -413,7 +413,7 @@ export function GarmentCatalogView({ products, title, subtitle }: GarmentCatalog
     <select
       value={filters[key]}
       onChange={(event) => setFilter(key, event.target.value)}
-      className="h-11 rounded-2xl border border-slate-200 bg-white px-3 text-sm text-slate-700 shadow-sm focus:border-amber-400 focus:outline-none"
+      className="h-11 rounded-2xl border border-slate-200 bg-white px-3 text-sm text-slate-700 shadow-sm focus:border-[#566de2] focus:outline-none"
     >
       <option value="all">{placeholder}</option>
       {values.map((value) => (
@@ -426,10 +426,10 @@ export function GarmentCatalogView({ products, title, subtitle }: GarmentCatalog
 
   return (
     <div className="space-y-6">
-      <div className="rounded-[32px] border border-slate-200 bg-[linear-gradient(135deg,_#fff7ed,_#ffffff_45%,_#f8fafc)] p-6 shadow-sm">
+      <div className="rounded-[32px] border border-slate-200 bg-[linear-gradient(135deg,_#eef2ff,_#ffffff_45%,_#f8fafc)] p-6 shadow-sm">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-white px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-amber-700">
+            <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-blue-700">
               <SlidersHorizontal size={12} />
               Booking Catalog
             </div>
@@ -510,7 +510,7 @@ export function GarmentCatalogView({ products, title, subtitle }: GarmentCatalog
           <select
             value={filters.trend}
             onChange={(event) => setFilter("trend", event.target.value)}
-            className="h-11 rounded-2xl border border-slate-200 bg-white px-3 text-sm text-slate-700 shadow-sm focus:border-amber-400 focus:outline-none"
+            className="h-11 rounded-2xl border border-slate-200 bg-white px-3 text-sm text-slate-700 shadow-sm focus:border-[#566de2] focus:outline-none"
           >
             <option value="all">Trending / New</option>
             <option value="trending">Trending</option>

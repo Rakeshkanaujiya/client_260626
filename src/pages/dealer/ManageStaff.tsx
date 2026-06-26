@@ -222,9 +222,11 @@ const DealerStaff = () => {
 
   const validateForm = (): boolean => {
     const { username, name, email, phone } = formData;
-    if (!username || !name || !email || !phone) { toast.error("Please fill all required fields"); return false; }
-    const existingStaff = staff.find((r) => r.username?.toLowerCase() === username.toLowerCase() && (!isEditing || r.id !== currentStaff?.id));
-    if (existingStaff) { toast.error("Username already exists"); return false; }
+    if ((isEditing && !username) || !name || !email || !phone) { toast.error("Please fill all required fields"); return false; }
+    if (username) {
+      const existingStaff = staff.find((r) => r.username?.toLowerCase() === username.toLowerCase() && (!isEditing || r.id !== currentStaff?.id));
+      if (existingStaff) { toast.error("Username already exists"); return false; }
+    }
     return true;
   };
 
@@ -525,9 +527,16 @@ const DealerStaff = () => {
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-1.5">
                         <Label htmlFor="username" className="text-sm font-medium text-gray-700 flex items-center gap-1">
-                          <User className="h-3.5 w-3.5 text-gray-400" /> Username <span className="text-red-500">*</span>
+                          <User className="h-3.5 w-3.5 text-gray-400" /> Username {isEditing && <span className="text-red-500">*</span>}
                         </Label>
-                        <Input id="username" name="username" value={formData.username} onChange={handleInputChange} placeholder="e.g. john_sales" required />
+                        <Input
+                          id="username"
+                          name="username"
+                          value={formData.username}
+                          onChange={handleInputChange}
+                          placeholder={isEditing ? "e.g. johnsales" : "Leave empty to auto-generate"}
+                          required={isEditing}
+                        />
                       </div>
                       <div className="space-y-1.5">
                         <Label htmlFor="name" className="text-sm font-medium text-gray-700 flex items-center gap-1">

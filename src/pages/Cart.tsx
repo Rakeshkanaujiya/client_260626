@@ -204,7 +204,7 @@ const Cart = () => {
   if (isGarmentsBusiness(user?.business_type_id)) {
     return (
       <MainLayout>
-        <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(251,191,36,0.18),_transparent_28%),linear-gradient(180deg,_#fffdf8_0%,_#ffffff_32%,_#f8fafc_100%)] px-4 py-6">
+        <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(86,109,226,0.16),_transparent_28%),linear-gradient(180deg,_#f8fbff_0%,_#ffffff_32%,_#f8fafc_100%)] px-4 py-6">
           <div className="mx-auto max-w-7xl">
             <GarmentCartView />
           </div>
@@ -237,7 +237,7 @@ const Cart = () => {
 
                   {/* Retailer selector */}
                   {needsRetailerSelection && (
-                    <div className={`bg-white rounded-xl border shadow-sm p-5 ${!selectedRetailerId ? "border-yellow-300" : "border-green-200"}`}>
+                    <div className={`bg-white rounded-xl border shadow-sm p-5 ${!selectedRetailerId ? "border-blue-300" : "border-green-200"}`}>
                       <h2 className="text-sm font-semibold text-gray-900 mb-3 flex items-center gap-2">
                         <User size={15} className="text-blue-600" />
                         Select Customer
@@ -245,7 +245,7 @@ const Cart = () => {
                       </h2>
 
                       {!selectedRetailerId && (
-                        <div className="flex items-center gap-2 text-yellow-700 bg-yellow-50 border border-yellow-200 rounded-lg px-3 py-2 mb-3 text-xs">
+                        <div className="flex items-center gap-2 text-blue-700 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 mb-3 text-xs">
                           <AlertCircle size={13} />
                           You must select a customer to place the order.
                         </div>
@@ -273,7 +273,7 @@ const Cart = () => {
                       )}
 
                       <Select value={selectedRetailerId} onValueChange={handleRetailerSelection}>
-                        <SelectTrigger className={`w-full ${!selectedRetailerId ? "border-yellow-400" : "border-green-300"}`}>
+                        <SelectTrigger className={`w-full ${!selectedRetailerId ? "border-[#566de2]" : "border-green-300"}`}>
                           <SelectValue placeholder="Select a customer..." />
                         </SelectTrigger>
                         <SelectContent>
@@ -482,7 +482,7 @@ const Cart = () => {
                       </Button>
 
                       {needsRetailerSelection && !selectedRetailerId && (
-                        <p className="text-xs text-center text-yellow-600 mt-2 flex items-center justify-center gap-1">
+                        <p className="text-xs text-center text-blue-700 mt-2 flex items-center justify-center gap-1">
                           <AlertCircle size={11} /> Select a customer to proceed
                         </p>
                       )}

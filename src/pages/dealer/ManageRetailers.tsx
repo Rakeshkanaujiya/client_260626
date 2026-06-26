@@ -78,6 +78,7 @@ const ManageRetailers = () => {
   const [isOrderHistoryDialogOpen, setIsOrderHistoryDialogOpen] = useState(false);
   const [currentRetailer, setCurrentRetailer] = useState<Retailer | null>(null);
   const [formData, setFormData] = useState<RetailerFormData>(emptyFormData);
+  const [isUsernameManuallyEdited, setIsUsernameManuallyEdited] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const { user, isAuthenticated } = useAuth();
   const [staff, setStaff] = useState<Staff[]>([]);
@@ -202,14 +203,65 @@ const ManageRetailers = () => {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
+  const handleUsernameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setIsUsernameManuallyEdited(true);
+    handleInputChange(e);
+  };
+
+  useEffect(() => {
+    if (!isDialogOpen || isEditing || isUsernameManuallyEdited) return;
+
+    const name = formData.name.trim();
+    const phone = formData.phone.trim();
+    const phoneDigits = phone.replace(/\D/g, "");
+
+    if (!name || phoneDigits.length < 4) {
+      setFormData((prev) => prev.username ? { ...prev, username: "" } : prev);
+      return;
+    }
+
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const params = new URLSearchParams({ name, phone });
+        const res = await fetch(`${apiUrl}/retailers/generate-username?${params.toString()}`, {
+          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+
+        const data = await res.json();
+        if (typeof data?.username === "string") {
+          setFormData((prev) => (
+            prev.username === data.username ? prev : { ...prev, username: data.username }
+          ));
+        }
+      } catch (error: any) {
+        if (error?.name !== "AbortError") {
+          console.warn("Username auto-generation failed", error);
+        }
+      }
+    }, 250);
+
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [formData.name, formData.phone, isDialogOpen, isEditing, isUsernameManuallyEdited]);
+
   const handleAddRetailer = () => {
     setIsEditing(false);
+    setIsUsernameManuallyEdited(false);
     setFormData(emptyFormData);
     setIsDialogOpen(true);
   };
 
   const handleEditRetailer = (retailer: Retailer) => {
     setIsEditing(true);
+    setIsUsernameManuallyEdited(true);
     setCurrentRetailer(retailer);
     setFormData({
       username: retailer.username,
@@ -265,22 +317,24 @@ const ManageRetailers = () => {
   };
 
   const validateForm = async (): Promise<boolean> => {
-    const { username, name, email, phone } = formData;
+    const { username, name, email, phone, ledger_name } = formData;
 
     // Basic required field check
-    if (!username || !name || !email || !phone) {
+    if ((isEditing && !username) || !name || !ledger_name || !email || !phone) {
       toast.error("Please fill all required fields");
       return false;
     }
 
     // Local duplicate check first (fast)
-    const duplicateUsername = retailers.find(
-      (r) => r.username?.toLowerCase() === username.toLowerCase() &&
-            (!isEditing || String(r.id) !== String(currentRetailer?.id))
-    );
-    if (duplicateUsername) {
-      toast.error(`Username "${username}" is already taken. Please choose a different username.`);
-      return false;
+    if (username) {
+      const duplicateUsername = retailers.find(
+        (r) => r.username?.toLowerCase() === username.toLowerCase() &&
+              (!isEditing || String(r.id) !== String(currentRetailer?.id))
+      );
+      if (duplicateUsername) {
+        toast.error(`Username "${username}" is already taken. Please choose a different username.`);
+        return false;
+      }
     }
 
     const duplicateEmail = retailers.find(
@@ -681,24 +735,24 @@ const handleFormSubmit = async (e: React.FormEvent) => {
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-1.5">
                         <Label htmlFor="username" className="text-sm font-medium text-gray-700 flex items-center gap-1">
-                          <User className="h-3.5 w-3.5 text-gray-400" /> Username <span className="text-red-500">*</span>
+                          <User className="h-3.5 w-3.5 text-gray-400" /> Username {isEditing && <span className="text-red-500">*</span>}
                         </Label>
                         <Input
                           id="username"
                           name="username"
                           value={formData.username}
-                          onChange={handleInputChange}
-                          placeholder="e.g. shopowner1"
-                          required
+                          onChange={handleUsernameChange}
+                          placeholder={isEditing ? "e.g. shopowner1" : "Leave empty to auto-generate"}
+                          required={isEditing}
                           className={
-                            retailers.some(
+                            Boolean(formData.username) && retailers.some(
                               (r) => r.username?.toLowerCase() === formData.username.toLowerCase() &&
                                     (!isEditing || String(r.id) !== String(currentRetailer?.id))
                             ) ? "border-red-400 focus-visible:ring-red-400" : ""
                           }
                         />
                         {retailers.some(
-                          (r) => r.username?.toLowerCase() === formData.username.toLowerCase() &&
+                          (r) => Boolean(formData.username) && r.username?.toLowerCase() === formData.username.toLowerCase() &&
                                 (!isEditing || String(r.id) !== String(currentRetailer?.id))
                         ) && (
                           <p className="text-xs text-red-500 flex items-center gap-1">
@@ -717,10 +771,10 @@ const handleFormSubmit = async (e: React.FormEvent) => {
                     {/* Row 2: Store Name + Email */}
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-1.5">
-                        <Label htmlFor="store_name" className="text-sm font-medium text-gray-700 flex items-center gap-1">
+                        <Label htmlFor="ledger_name" className="text-sm font-medium text-gray-700 flex items-center gap-1">
                           <Store className="h-3.5 w-3.5 text-gray-400" /> Store Name <span className="text-red-500">*</span>
                         </Label>
-                        <Input id="store_name" name="store_name" value={formData.ledger_name} onChange={handleInputChange} placeholder="e.g. Ramesh Electronics" required />
+                        <Input id="ledger_name" name="ledger_name" value={formData.ledger_name} onChange={handleInputChange} placeholder="e.g. Ramesh Electronics" required />
                       </div>
                       <div className="space-y-1.5">
                         <Label htmlFor="email" className="text-sm font-medium text-gray-700 flex items-center gap-1">

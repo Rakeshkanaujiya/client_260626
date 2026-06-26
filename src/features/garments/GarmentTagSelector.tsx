@@ -118,16 +118,16 @@ export function GarmentTagSelector<T extends string = string>({
             announceGarmentDropdownOpen(dropdownId);
           }
         }}
-        className="flex min-h-[46px] w-full items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-left shadow-sm transition hover:border-slate-300"
+        className="flex min-h-9 w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-left shadow-sm transition hover:border-slate-300"
       >
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
           {selected.length === 0 ? (
             <span className="text-sm text-slate-400">{placeholder}</span>
           ) : (
             selected.map((value) => (
               <span
                 key={value}
-                className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-900"
+                className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-900"
               >
                 {value}
               </span>
@@ -142,15 +142,15 @@ export function GarmentTagSelector<T extends string = string>({
             <div
               ref={panelRef}
               style={{ top: panelStyle.top, left: panelStyle.left, width: panelStyle.width }}
-              className="fixed z-[200] rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl"
+              className="fixed z-[200] rounded-xl border border-slate-200 bg-white p-2.5 shadow-2xl"
             >
-              <div className="relative mb-3">
+              <div className="relative mb-2.5">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder={searchPlaceholder ?? "Search"}
-                  className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-sm focus:border-amber-400 focus:outline-none"
+                  className="h-9 w-full rounded-lg border border-slate-200 py-1.5 pl-9 pr-3 text-sm focus:border-[#566de2] focus:outline-none"
                 />
               </div>
 
@@ -158,7 +158,7 @@ export function GarmentTagSelector<T extends string = string>({
                 <button
                   type="button"
                   onClick={selectAll}
-                  className="mb-3 rounded-xl border border-dashed border-amber-300 px-3 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-50"
+                  className="mb-2.5 rounded-lg border border-dashed border-blue-300 px-3 py-1.5 text-xs font-semibold text-blue-800 transition hover:bg-blue-50"
                 >
                   {selectAllLabel}
                 </button>
@@ -172,10 +172,10 @@ export function GarmentTagSelector<T extends string = string>({
                       key={option}
                       type="button"
                       onClick={() => toggleValue(option)}
-                      className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                      className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition ${
                         active
-                          ? "border-slate-900 bg-slate-900 text-white"
-                          : "border-slate-200 bg-slate-50 text-slate-700 hover:border-amber-300 hover:bg-amber-50"
+                          ? "border-[#566de2] bg-[#566de2] text-white"
+                          : "border-slate-200 bg-slate-50 text-slate-700 hover:border-blue-300 hover:bg-blue-50"
                       }`}
                     >
                       {option}
@@ -186,19 +186,19 @@ export function GarmentTagSelector<T extends string = string>({
               </div>
 
               {allowCreate ? (
-                <div className="mt-3 flex gap-2 border-t border-slate-100 pt-3">
+                <div className="mt-2.5 grid grid-cols-[minmax(0,1fr)_48px] items-center gap-3 border-t border-slate-100 pt-2.5">
                   <input
                     value={customValue}
                     onChange={(event) => setCustomValue(event.target.value)}
                     placeholder="Add custom"
-                    className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-amber-400 focus:outline-none"
+                    className="h-9 min-w-0 rounded-lg border border-slate-200 px-3 py-1.5 text-sm focus:border-[#566de2] focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={handleCreate}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500 text-white transition hover:bg-amber-600"
+                    className="inline-flex h-10 w-12 items-center justify-center rounded-lg bg-[#566de2] text-white shadow-sm transition hover:bg-[#3e55c8]"
                   >
-                    <Plus size={16} />
+                    <Plus size={18} />
                   </button>
                 </div>
               ) : null}

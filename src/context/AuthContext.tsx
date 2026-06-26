@@ -13,6 +13,25 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const clearStoredSession = () => {
+  localStorage.removeItem("token");
+  localStorage.removeItem("user");
+  localStorage.removeItem("tokenTimestamp");
+  localStorage.removeItem("selectedRetailer");
+};
+
+const parseStoredUser = (storedUser: string): User | null => {
+  try {
+    const parsed = JSON.parse(storedUser);
+    if (!parsed || typeof parsed !== "object" || !parsed.id || !parsed.role) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+};
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -64,10 +83,7 @@ const logout = () => {
   const currentUserId = user?.id ? String(user.id) : null;
 
   setUser(null);
-  localStorage.removeItem("token");
-  localStorage.removeItem("user");
-  localStorage.removeItem("tokenTimestamp");
-  localStorage.removeItem("selectedRetailer");
+  clearStoredSession();
 
   // ── Notify CartContext to clear this user's cart ─────────────────────
   if (currentUserId) {
@@ -99,7 +115,14 @@ const logout = () => {
       return;
     }
 
-    const localUser = JSON.parse(storedUser);
+    const localUser = parseStoredUser(storedUser);
+
+    if (!localUser) {
+      clearStoredSession();
+      navigate("/", { replace: true });
+      setLoading(false);
+      return;
+    }
 
     const validateSession = async () => {
       try {

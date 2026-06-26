@@ -60,6 +60,16 @@ export interface ProductVariant {
   rack:       string;
 }
 
+export interface ProductColorVariant {
+  color:          string;
+  hex?:           string;
+  image?:         string;
+  sku?:           string;
+  price?:         number;
+  stock?:         number;
+  design_number?: string;
+}
+
 export type Product = {
   id:                string;
   name:              string;
@@ -90,6 +100,10 @@ export interface CartVariantItem {
   stock:     number;  // available stock
   rack?:     string;  // rack location
   setQuantity?: number;
+  image?: string;
+  sku?: string;
+  designNumber?: string;
+  colorStock?: number;
 }
 
 export interface CartItem {
@@ -109,6 +123,10 @@ export interface CartItem {
     bookingType?: string;
     selectedColor?: string;
     selectedColorHex?: string;
+    selectedImage?: string;
+    selectedSku?: string;
+    selectedPrice?: number;
+    selectedStock?: number;
     selectedSizes?: string[];
     productTags?: string[];
     galleryImages?: string[];

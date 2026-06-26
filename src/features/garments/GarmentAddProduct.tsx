@@ -24,7 +24,41 @@ import {
   saveStoredGarmentOptions,
 } from "./options";
 import { getEnabledSizeSystemConfigs } from "./sizeSettings";
-import { GarmentColorOption, GarmentFormValues, GarmentGalleryImage, GarmentSizeSystemKey, GarmentVariantDraft } from "./types";
+import {
+  GarmentColorOption,
+  GarmentColorVariantDraft,
+  GarmentFormValues,
+  GarmentGalleryImage,
+  GarmentSizeSystemKey,
+  GarmentVariantDraft,
+} from "./types";
+
+interface EditableGarmentVariant {
+  size?: unknown;
+  qty?: unknown;
+  mrp?: unknown;
+  rate?: unknown;
+  rack?: unknown;
+}
+
+interface EditableGarmentProduct {
+  id: string | number;
+  name?: string;
+  brand?: string;
+  description?: string;
+  color?: string;
+  image?: string | null;
+  attributes?: unknown;
+  variants?: EditableGarmentVariant[];
+}
+
+const asRecord = (value: unknown): Record<string, unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {};
+
+const asText = (value: unknown) =>
+  value === undefined || value === null ? "" : String(value);
 
 const DEFAULT_FORM: GarmentFormValues = {
   productName: "",
@@ -58,6 +92,25 @@ function newVariant(size = "", defaults?: Partial<GarmentVariantDraft>): Garment
   };
 }
 
+function newColorVariant(
+  color: string,
+  hex: string,
+  defaults?: Partial<GarmentColorVariantDraft>
+): GarmentColorVariantDraft {
+  return {
+    id: crypto.randomUUID(),
+    color,
+    hex,
+    imageUrl: defaults?.imageUrl,
+    rawImage: defaults?.rawImage,
+    file: defaults?.file ?? null,
+    sku: defaults?.sku ?? "",
+    price: defaults?.price ?? "",
+    stock: defaults?.stock ?? "",
+    designNumber: defaults?.designNumber ?? "",
+  };
+}
+
 function titleCase(value: string) {
   return value.replace(/\b\w/g, (char) => char.toUpperCase());
 }
@@ -71,8 +124,8 @@ export default function GarmentAddProduct() {
   const navigate = useNavigate();
   const location = useLocation();
   const mainImageRef = useRef<HTMLInputElement>(null);
-
-  const editProduct = (location.state as any)?.editProduct ?? null;
+  const editProduct =
+    (location.state as { editProduct?: EditableGarmentProduct } | null)?.editProduct ?? null;
   const isEditing = Boolean(editProduct);
 
   const [submitting, setSubmitting] = useState(false);
@@ -82,6 +135,7 @@ export default function GarmentAddProduct() {
   const [galleryImages, setGalleryImages] = useState<GarmentGalleryImage[]>([]);
   const [colorOptions, setColorOptions] = useState<GarmentColorOption[]>([]);
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
+  const [colorVariants, setColorVariants] = useState<GarmentColorVariantDraft[]>([]);
   const [selectedSizeType, setSelectedSizeType] = useState<GarmentSizeSystemKey | "">("");
   const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
   const [customSize, setCustomSize] = useState("");
@@ -132,37 +186,76 @@ export default function GarmentAddProduct() {
     if (!editProduct) return;
 
     const attributes = typeof editProduct.attributes === "string"
-      ? JSON.parse(editProduct.attributes)
-      : editProduct.attributes ?? {};
+      ? asRecord(JSON.parse(editProduct.attributes))
+      : asRecord(editProduct.attributes);
 
     setForm({
       productName: editProduct.name ?? "",
-      designNumber: attributes.design_number ?? "",
-      brand: attributes.brand ?? editProduct.brand ?? "",
-      bookingType: attributes.booking_type ?? "",
-      launchDate: attributes.launch_date ?? "",
-      masterCategory: attributes.master_category ?? "",
-      category: attributes.category ?? "",
-      subCategory: attributes.sub_category ?? "",
-      fabricType: attributes.fabric_type ?? "",
-      styleDesign: attributes.style_design ?? attributes.design ?? "",
-      hsnCode: attributes.hsn_code ?? attributes.custom_hsn_code ?? "",
-      productDescription: editProduct.description ?? attributes.product_description ?? "",
-      productTags: Array.isArray(attributes.product_tags) ? attributes.product_tags : [],
+      designNumber: asText(attributes.design_number),
+      brand: asText(attributes.brand) || editProduct.brand || "",
+      bookingType: asText(attributes.booking_type),
+      launchDate: asText(attributes.launch_date),
+      masterCategory: asText(attributes.master_category),
+      category: asText(attributes.category),
+      subCategory: asText(attributes.sub_category),
+      fabricType: asText(attributes.fabric_type),
+      styleDesign: asText(attributes.style_design) || asText(attributes.design),
+      hsnCode: asText(attributes.hsn_code) || asText(attributes.custom_hsn_code),
+      productDescription: editProduct.description ?? asText(attributes.product_description),
+      productTags: Array.isArray(attributes.product_tags)
+        ? attributes.product_tags.map(String)
+        : [],
       trendingProduct: String(attributes.trending_product ?? "").toLowerCase() === "yes" || attributes.trending_product === true,
       newArrival: String(attributes.new_arrival ?? "").toLowerCase() === "yes" || attributes.new_arrival === true,
-      rackNumber: attributes.rack_number ?? "",
-      barcodeSku: attributes.barcode_sku ?? attributes.sku ?? "",
-      fitType: attributes.fit_type ?? "",
+      rackNumber: asText(attributes.rack_number),
+      barcodeSku: asText(attributes.barcode_sku) || asText(attributes.sku),
+      fitType: asText(attributes.fit_type),
     });
 
-    setSelectedColors(Array.isArray(attributes.available_colors) ? attributes.available_colors : []);
+    const editColors = Array.isArray(attributes.available_colors)
+      ? attributes.available_colors.map(String)
+      : [];
+    const savedColorVariants = Array.isArray(attributes.color_variants)
+      ? attributes.color_variants.map(asRecord)
+      : [];
+    const configuredColors = savedColorVariants
+      .map((variant) => String(variant.color ?? "").trim())
+      .filter(Boolean);
+    const legacyColors = String(editProduct.color ?? "")
+      .split(",")
+      .map((color) => color.trim())
+      .filter(Boolean);
+    const nextColors =
+      configuredColors.length > 0
+        ? configuredColors
+        : editColors.length > 0
+          ? editColors
+          : legacyColors;
+
+    setSelectedColors(nextColors);
+    setColorVariants(
+      nextColors.map((color) => {
+        const saved = savedColorVariants.find(
+          (variant) =>
+            String(variant.color ?? "").trim().toLowerCase() === color.toLowerCase()
+        );
+        const rawImage = String(saved?.image ?? "").trim();
+        return newColorVariant(color, String(saved?.hex ?? defaultHex(color)), {
+          rawImage: rawImage || undefined,
+          imageUrl: rawImage ? getImageUrl(rawImage) : undefined,
+          sku: String(saved?.sku ?? attributes.barcode_sku ?? ""),
+          price: saved?.price === undefined || saved?.price === null ? "" : String(saved.price),
+          stock: saved?.stock === undefined || saved?.stock === null ? "" : String(saved.stock),
+          designNumber: String(saved?.design_number ?? attributes.design_number ?? ""),
+        });
+      })
+    );
     const editSizes: string[] =
       Array.isArray(editProduct.variants) && editProduct.variants.length > 0
         ? Array.from(
             new Set(
               editProduct.variants
-                .map((variant: any) => variant.size)
+                .map((variant) => variant.size)
                 .filter((size: unknown): size is string => typeof size === "string" && size.trim() !== "")
             )
           )
@@ -178,7 +271,7 @@ export default function GarmentAddProduct() {
     }
     setVariants(
       Array.isArray(editProduct.variants) && editProduct.variants.length > 0
-        ? editProduct.variants.map((variant: any) => ({
+        ? editProduct.variants.map((variant) => ({
             id: crypto.randomUUID(),
             size: variant.size ?? "",
             qty: String(variant.qty ?? "1"),
@@ -290,6 +383,20 @@ export default function GarmentAddProduct() {
     setVariants((current) => current.map((variant) => (variant.id === id ? { ...variant, [field]: value } : variant)));
   };
 
+  const updateColorVariant = (
+    id: string,
+    field: keyof GarmentColorVariantDraft,
+    value: string | File | null
+  ) => {
+    setColorVariants((current) =>
+      current.map((variant) =>
+        variant.id === id
+          ? ({ ...variant, [field]: value } as GarmentColorVariantDraft)
+          : variant
+      )
+    );
+  };
+
   const addGalleryFiles = (files: FileList | null) => {
     if (!files?.length) return;
     const nextFiles = Array.from(files).map((file) => ({
@@ -329,6 +436,20 @@ export default function GarmentAddProduct() {
     if (user?.id) {
       saveStoredGarmentColors(next, user.id);
     }
+    setColorVariants((current) =>
+      values.map((color) => {
+        const existing = current.find(
+          (variant) => variant.color.toLowerCase() === color.toLowerCase()
+        );
+        const option = next.find(
+          (candidate) => candidate.name.toLowerCase() === color.toLowerCase()
+        );
+        return existing ?? newColorVariant(color, option?.hex ?? defaultHex(color), {
+          sku: form.barcodeSku,
+          designNumber: form.designNumber,
+        });
+      })
+    );
   };
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -352,6 +473,18 @@ export default function GarmentAddProduct() {
       const token = localStorage.getItem("token");
       const formData = new FormData();
 
+      const configuredColorVariants = colorVariants
+        .filter((variant) => selectedColors.includes(variant.color))
+        .map((variant) => ({
+          color: variant.color,
+          hex: variant.hex,
+          image: variant.rawImage ?? "",
+          sku: variant.sku.trim(),
+          price: variant.price === "" ? null : Number(variant.price),
+          stock: variant.stock === "" ? null : Number(variant.stock),
+          design_number: variant.designNumber.trim(),
+        }));
+
       const attributes = {
         brand: form.brand,
         design_number: form.designNumber,
@@ -371,6 +504,7 @@ export default function GarmentAddProduct() {
         barcode_sku: form.barcodeSku,
         fit_type: form.fitType,
         available_colors: selectedColors,
+        color_variants: configuredColorVariants,
       };
 
       formData.append("name", form.productName);
@@ -397,6 +531,13 @@ export default function GarmentAddProduct() {
       if (mainImage) {
         formData.append("image", mainImage);
       }
+      colorVariants
+        .filter((variant) => selectedColors.includes(variant.color))
+        .forEach((variant, index) => {
+          if (variant.file) {
+            formData.append(`color_variant_image_${index}`, variant.file);
+          }
+        });
 
       const existingGallery = galleryImages.filter((image) => image.existing).map((image) => image.rawPath || image.url);
       formData.append("gallery_keep", JSON.stringify(existingGallery));
@@ -422,8 +563,8 @@ export default function GarmentAddProduct() {
 
       toast.success(isEditing ? "Garments product updated" : "Garments product created");
       navigate("/dealer/products");
-    } catch (error: any) {
-      toast.error(error?.message || "Failed to save garments product");
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : "Failed to save garments product");
     } finally {
       setSubmitting(false);
     }
@@ -435,7 +576,7 @@ export default function GarmentAddProduct() {
 
   return (
     <MainLayout>
-      <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(251,191,36,0.25),_transparent_30%),linear-gradient(180deg,_#fffdf7_0%,_#fff_30%,_#f8fafc_100%)] px-4 py-6">
+      <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(86,109,226,0.18),_transparent_30%),linear-gradient(180deg,_#f8fbff_0%,_#fff_30%,_#f8fafc_100%)] px-4 py-6">
         <div className="mx-auto max-w-7xl">
           <div className="mb-6 flex items-center gap-4">
             <button
@@ -446,7 +587,7 @@ export default function GarmentAddProduct() {
               <ArrowLeft size={18} />
             </button>
             <div className="flex-1">
-              <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-amber-800">
+              <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-blue-800">
                 <Sparkles size={12} />
                 Garments ERP
               </div>
@@ -459,10 +600,10 @@ export default function GarmentAddProduct() {
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-            <div className="space-y-6">
-              <section className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
-                <div className="border-b border-slate-100 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 px-6 py-5 text-white">
+          <form onSubmit={handleSubmit} className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="flex flex-col gap-5">
+              <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div className="border-b border-slate-100 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 px-5 py-4 text-white">
                   <div className="flex items-center gap-3">
                     <Package2 size={18} />
                     <div>
@@ -472,20 +613,20 @@ export default function GarmentAddProduct() {
                   </div>
                 </div>
 
-                <div className="grid gap-5 px-6 py-6 md:grid-cols-2 xl:grid-cols-3">
-                  <div className="space-y-2">
+                <div className="grid gap-4 px-5 py-5 md:grid-cols-2 xl:grid-cols-3">
+                  <div className="space-y-1.5">
                     <Label>Product Name</Label>
-                    <Input value={form.productName} onChange={(event) => setField("productName", titleCase(event.target.value))} placeholder="Premium Cotton Co-Ord Set" />
+                    <Input className="h-9 rounded-lg px-3 py-1.5" value={form.productName} onChange={(event) => setField("productName", titleCase(event.target.value))} placeholder="Premium Cotton Co-Ord Set" />
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <Label>Design Number</Label>
-                    <Input value={form.designNumber} onChange={(event) => setField("designNumber", event.target.value.toUpperCase())} placeholder="AN-2407" />
+                    <Input className="h-9 rounded-lg px-3 py-1.5" value={form.designNumber} onChange={(event) => setField("designNumber", event.target.value.toUpperCase())} placeholder="AN-2407" />
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <Label>Launch Date</Label>
                     <div className="relative">
                       <CalendarDays className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                      <Input type="date" className="pl-9" value={form.launchDate} onChange={(event) => setField("launchDate", event.target.value)} />
+                      <Input type="date" className="h-9 rounded-lg py-1.5 pl-9 pr-3" value={form.launchDate} onChange={(event) => setField("launchDate", event.target.value)} />
                     </div>
                   </div>
 
@@ -503,31 +644,32 @@ export default function GarmentAddProduct() {
                       ["fitType", "Fit Type"],
                     ] as const
                   ).map(([field, label]) => (
-                    <div key={field} className="space-y-2">
+                    <div key={field} className="space-y-1.5">
                       <Label>{label}</Label>
                       <GarmentSingleSelect
                         fieldKey={field}
                         fieldLabel={label}
                         value={form[field]}
                         options={optionsMap[field]}
-                        onChange={(value) => setField(field, value as any)}
+                        onChange={(value) => setField(field, value)}
                         onOptionsChange={(values) => updateOptionField(field, values)}
                         userManaged
                       />
                     </div>
                   ))}
 
-                  <div className="space-y-2 xl:col-span-3">
+                  <div className="space-y-1.5 xl:col-span-3">
                     <Label>Product Description</Label>
                     <Textarea
                       value={form.productDescription}
                       onChange={(event) => setField("productDescription", event.target.value)}
                       rows={4}
+                      className="min-h-[72px] rounded-lg px-3 py-2"
                       placeholder="Fabric feel, work details, lining, dispatch notes, set contents..."
                     />
                   </div>
 
-                  <div className="space-y-2 xl:col-span-2">
+                  <div className="space-y-1.5 xl:col-span-2">
                     <Label>Product Tags</Label>
                     <GarmentTagSelector
                       placeholder="Add tags like festive, bestseller, wedding edit"
@@ -538,28 +680,171 @@ export default function GarmentAddProduct() {
                       onCreateOption={() => undefined}
                     />
                   </div>
-                  <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-1">
-                    <label className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+                  <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-1">
+                    <label className="flex min-h-9 items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
                       <span className="text-sm font-medium text-slate-700">Trending Product</span>
                       <input type="checkbox" checked={form.trendingProduct} onChange={(event) => setField("trendingProduct", event.target.checked)} />
                     </label>
-                    <label className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+                    <label className="flex min-h-9 items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
                       <span className="text-sm font-medium text-slate-700">New Arrival</span>
                       <input type="checkbox" checked={form.newArrival} onChange={(event) => setField("newArrival", event.target.checked)} />
                     </label>
                   </div>
 
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <Label>Barcode / SKU</Label>
-                    <Input value={form.barcodeSku} onChange={(event) => setField("barcodeSku", event.target.value.toUpperCase())} placeholder="SKU-9834" />
+                    <Input className="h-9 rounded-lg px-3 py-1.5" value={form.barcodeSku} onChange={(event) => setField("barcodeSku", event.target.value.toUpperCase())} placeholder="SKU-9834" />
                   </div>
                 </div>
               </section>
 
-              <section className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
-                <div className="border-b border-slate-100 px-6 py-5">
+              {colorVariants.length > 0 ? (
+                <section className="order-2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                  <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+                    <div>
+                      <h2 className="text-lg font-semibold text-slate-900">Color Variant Configuration</h2>
+                      <p className="text-xs text-slate-500">
+                        Add a dedicated image and optional commercial details for every color.
+                      </p>
+                    </div>
+                    <div className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                      {colorVariants.length} color{colorVariants.length === 1 ? "" : "s"}
+                    </div>
+                  </div>
+
+                  <div className="grid gap-4 px-5 py-5 xl:grid-cols-2">
+                    {colorVariants.map((colorVariant, index) => {
+                      const inputId = `color-variant-image-${colorVariant.id}`;
+                      return (
+                        <div
+                          key={colorVariant.id}
+                          className="rounded-xl border border-slate-200 bg-slate-50/70 p-4"
+                        >
+                          <div className="mb-4 flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-2.5">
+                              <span
+                                className="h-5 w-5 rounded-full border border-slate-300 shadow-inner"
+                                style={{ backgroundColor: colorVariant.hex }}
+                              />
+                              <div>
+                                <div className="text-sm font-semibold text-slate-900">
+                                  {colorVariant.color}
+                                </div>
+                                <div className="text-[11px] text-slate-500">
+                                  Color option {index + 1}
+                                </div>
+                              </div>
+                            </div>
+                            <label
+                              htmlFor={inputId}
+                              className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-blue-200 bg-white px-3 text-xs font-semibold text-blue-700 transition hover:bg-blue-50"
+                            >
+                              <ImagePlus size={14} />
+                              Choose Image
+                            </label>
+                            <input
+                              id={inputId}
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(event) => {
+                                const file = event.target.files?.[0] ?? null;
+                                updateColorVariant(colorVariant.id, "file", file);
+                                updateColorVariant(
+                                  colorVariant.id,
+                                  "imageUrl",
+                                  file ? URL.createObjectURL(file) : colorVariant.imageUrl ?? ""
+                                );
+                              }}
+                            />
+                          </div>
+
+                          <div className="grid gap-4 sm:grid-cols-[132px_minmax(0,1fr)]">
+                            <div className="flex h-[132px] items-center justify-center overflow-hidden rounded-xl border border-dashed border-slate-300 bg-white">
+                              {colorVariant.imageUrl || mainPreview ? (
+                                <img
+                                  src={colorVariant.imageUrl || mainPreview || ""}
+                                  alt={`${colorVariant.color} variant`}
+                                  className="h-full w-full object-contain"
+                                />
+                              ) : (
+                                <div className="text-center text-slate-400">
+                                  <ImagePlus className="mx-auto h-6 w-6" />
+                                  <div className="mt-2 text-[11px]">Uses main image</div>
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="grid gap-3 sm:grid-cols-2">
+                              <div className="space-y-1.5">
+                                <Label>Color SKU</Label>
+                                <Input
+                                  className="h-9 rounded-lg px-3 py-1.5"
+                                  value={colorVariant.sku}
+                                  onChange={(event) =>
+                                    updateColorVariant(
+                                      colorVariant.id,
+                                      "sku",
+                                      event.target.value.toUpperCase()
+                                    )
+                                  }
+                                  placeholder={form.barcodeSku || "SKU-BLUE"}
+                                />
+                              </div>
+                              <div className="space-y-1.5">
+                                <Label>Design Number</Label>
+                                <Input
+                                  className="h-9 rounded-lg px-3 py-1.5"
+                                  value={colorVariant.designNumber}
+                                  onChange={(event) =>
+                                    updateColorVariant(
+                                      colorVariant.id,
+                                      "designNumber",
+                                      event.target.value.toUpperCase()
+                                    )
+                                  }
+                                  placeholder={form.designNumber || "AN-2407-B"}
+                                />
+                              </div>
+                              <div className="space-y-1.5">
+                                <Label>Price</Label>
+                                <Input
+                                  type="number"
+                                  min="0"
+                                  className="h-9 rounded-lg px-3 py-1.5"
+                                  value={colorVariant.price}
+                                  onChange={(event) =>
+                                    updateColorVariant(colorVariant.id, "price", event.target.value)
+                                  }
+                                  placeholder={variants[0]?.rate || variants[0]?.mrp || "0"}
+                                />
+                              </div>
+                              <div className="space-y-1.5">
+                                <Label>Stock</Label>
+                                <Input
+                                  type="number"
+                                  min="0"
+                                  className="h-9 rounded-lg px-3 py-1.5"
+                                  value={colorVariant.stock}
+                                  onChange={(event) =>
+                                    updateColorVariant(colorVariant.id, "stock", event.target.value)
+                                  }
+                                  placeholder="Uses size stock"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              ) : null}
+
+              <section className="order-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div className="border-b border-slate-100 px-5 py-4">
                   <div className="flex items-center gap-3">
-                    <Shirt size={18} className="text-amber-600" />
+                    <Shirt size={18} className="text-[#566de2]" />
                     <div>
                       <h2 className="text-lg font-semibold text-slate-900">Sizes And Colors</h2>
                       <p className="text-xs text-slate-500">Select enabled size systems, then auto-generate your wholesale booking rows.</p>
@@ -567,7 +852,7 @@ export default function GarmentAddProduct() {
                   </div>
                 </div>
 
-                <div className="grid gap-6 px-6 py-6 xl:grid-cols-[1.15fr_0.85fr]">
+                <div className="grid gap-5 px-5 py-5 xl:grid-cols-[1.15fr_0.85fr]">
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <Label>Available Sizes</Label>
@@ -596,9 +881,9 @@ export default function GarmentAddProduct() {
                       onCreateOption={() => undefined}
                       selectAllLabel="Select All Sizes"
                     />
-                    <div className="flex gap-2">
-                      <Input value={customSize} onChange={(event) => setCustomSize(event.target.value)} placeholder="Add custom size" />
-                      <Button type="button" variant="outline" onClick={addCustomSize}>Add Size</Button>
+                    <div className="flex items-center gap-3">
+                      <Input className="h-9 rounded-lg px-3 py-1.5" value={customSize} onChange={(event) => setCustomSize(event.target.value)} placeholder="Add custom size" />
+                      <Button type="button" size="sm" variant="outline" className="h-9 shrink-0 rounded-lg px-4" onClick={addCustomSize}>Add Size</Button>
                     </div>
                   </div>
 
@@ -625,8 +910,8 @@ export default function GarmentAddProduct() {
                 </div>
               </section>
 
-              <section className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
-                <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5">
+              <section className="order-3 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
                   <div>
                     <h2 className="text-lg font-semibold text-slate-900">Variant Generator</h2>
                     <p className="text-xs text-slate-500">Size chips drive the rows below. Remove a chip and its row disappears automatically.</p>
@@ -636,8 +921,8 @@ export default function GarmentAddProduct() {
                   </div>
                 </div>
 
-                <div className="overflow-x-auto px-6 py-6">
-                  <div className="min-w-[720px] rounded-3xl border border-slate-200">
+                <div className="overflow-x-auto px-5 py-5">
+                  <div className="min-w-[720px] rounded-xl border border-slate-200">
                     <div className="grid grid-cols-[1fr_90px_120px_120px_120px] gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
                       <span>Size</span>
                       <span>Qty</span>
@@ -647,14 +932,14 @@ export default function GarmentAddProduct() {
                     </div>
                     <div className="divide-y divide-slate-100">
                       {variants.map((variant) => (
-                        <div key={variant.id} className="grid grid-cols-[1fr_90px_120px_120px_120px] gap-3 px-4 py-3">
-                          <div className="rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">
+                        <div key={variant.id} className="grid grid-cols-[1fr_90px_120px_120px_120px] items-center gap-3 px-4 py-2.5">
+                          <div className="flex h-9 items-center rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-sm font-semibold text-blue-900">
                             {variant.size || "Free Entry"}
                           </div>
-                          <Input type="number" min="1" value={variant.qty} onChange={(event) => updateVariant(variant.id, "qty", event.target.value)} />
-                          <Input type="number" min="0" value={variant.mrp} onChange={(event) => updateVariant(variant.id, "mrp", event.target.value)} />
-                          <Input type="number" min="0" value={variant.rate} onChange={(event) => updateVariant(variant.id, "rate", event.target.value)} />
-                          <Input value={variant.rack} onChange={(event) => updateVariant(variant.id, "rack", event.target.value)} placeholder={form.rackNumber || "A1"} />
+                          <Input className="h-9 rounded-lg px-3 py-1.5" type="number" min="1" value={variant.qty} onChange={(event) => updateVariant(variant.id, "qty", event.target.value)} />
+                          <Input className="h-9 rounded-lg px-3 py-1.5" type="number" min="0" value={variant.mrp} onChange={(event) => updateVariant(variant.id, "mrp", event.target.value)} />
+                          <Input className="h-9 rounded-lg px-3 py-1.5" type="number" min="0" value={variant.rate} onChange={(event) => updateVariant(variant.id, "rate", event.target.value)} />
+                          <Input className="h-9 rounded-lg px-3 py-1.5" value={variant.rack} onChange={(event) => updateVariant(variant.id, "rack", event.target.value)} placeholder={form.rackNumber || "A1"} />
                         </div>
                       ))}
                     </div>
@@ -663,22 +948,22 @@ export default function GarmentAddProduct() {
               </section>
             </div>
 
-            <div className="space-y-6 lg:sticky lg:top-6 lg:self-start">
-              <section className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
-                <div className="border-b border-slate-100 px-6 py-5">
+            <div className="space-y-5 lg:sticky lg:top-6 lg:self-start">
+              <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div className="border-b border-slate-100 px-5 py-4">
                   <h2 className="text-lg font-semibold text-slate-900">Images And Gallery</h2>
                   <p className="text-xs text-slate-500">Separate hero image and gallery slots for booking catalogs.</p>
                 </div>
-                <div className="space-y-5 px-6 py-6">
+                <div className="space-y-4 px-5 py-5">
                   <button
                     type="button"
                     onClick={() => mainImageRef.current?.click()}
-                    className="flex w-full items-center gap-4 rounded-3xl border border-dashed border-slate-200 bg-slate-50 px-4 py-4 text-left transition hover:border-amber-300 hover:bg-amber-50"
+                    className="flex w-full items-center gap-4 rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-3 text-left transition hover:border-blue-300 hover:bg-blue-50"
                   >
                     {mainPreview ? (
-                      <img src={mainPreview} alt="Main preview" className="h-20 w-20 rounded-2xl object-cover" />
+                      <img src={mainPreview} alt="Main preview" className="h-16 w-16 rounded-lg bg-white p-1 object-contain" />
                     ) : (
-                      <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-white text-slate-400 shadow-sm">
+                      <div className="flex h-16 w-16 items-center justify-center rounded-lg bg-white text-slate-400 shadow-sm">
                         <ImagePlus size={24} />
                       </div>
                     )}
@@ -708,8 +993,8 @@ export default function GarmentAddProduct() {
                 </div>
               </section>
 
-              <section className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
-                <div className="border-b border-slate-100 px-6 py-5">
+              <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div className="border-b border-slate-100 px-5 py-4">
                   <div className="flex items-center gap-3">
                     <Warehouse size={18} className="text-emerald-600" />
                     <div>
@@ -718,7 +1003,7 @@ export default function GarmentAddProduct() {
                     </div>
                   </div>
                 </div>
-                <div className="space-y-4 px-6 py-6 text-sm">
+                <div className="space-y-3.5 px-5 py-5 text-sm">
                   <div className="flex items-center justify-between">
                     <span className="text-slate-500">Design</span>
                     <span className="font-semibold text-slate-900">{form.designNumber || "Not set"}</span>
@@ -738,10 +1023,10 @@ export default function GarmentAddProduct() {
                     </span>
                   </div>
                   <div className="flex gap-3 pt-2">
-                    <Button type="button" variant="outline" className="flex-1" onClick={() => navigate(-1)}>
+                    <Button type="button" size="sm" variant="outline" className="h-9 flex-1 rounded-lg" onClick={() => navigate(-1)}>
                       Cancel
                     </Button>
-                    <Button type="submit" disabled={submitting} className="flex-1 bg-slate-900 text-white hover:bg-slate-800">
+                    <Button type="submit" size="sm" disabled={submitting} className="h-9 flex-1 rounded-lg bg-[#566de2] text-white hover:bg-[#3e55c8]">
                       {submitting ? "Saving..." : isEditing ? "Save Product" : "Create Product"}
                     </Button>
                   </div>

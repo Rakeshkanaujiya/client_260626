@@ -61,7 +61,7 @@ interface Product {
   dealerid:         number;
   created_at?:      string;
   image?:           string | null;
-  attributes?:      Record<string, string>;
+  attributes?:      Record<string, any>;
   business_type_id: number | null;
   variants:         ProductVariant[]; // ← required for edit mode
 }
@@ -129,7 +129,7 @@ const ManageProducts = () => {
         const data = await response.json();
 
         const normalizedData: Product[] = (data.products || data).map((item: any) => {
-          const attrs: Record<string, string> =
+          const attrs: Record<string, any> =
             item.attributes
               ? (typeof item.attributes === "string"
                   ? JSON.parse(item.attributes)
@@ -346,7 +346,7 @@ const ManageProducts = () => {
           p.name.toLowerCase().includes(q) ||
           p.description?.toLowerCase().includes(q) ||
           (p.color || "").toLowerCase().includes(q) ||
-          Object.values(p.attributes ?? {}).some((v) => v.toLowerCase().includes(q))
+          Object.values(p.attributes ?? {}).some((v) => String(v).toLowerCase().includes(q))
       );
     }
     if (filterType === "low_stock")    filtered = filtered.filter((p) => p.stock > 0 && p.stock <= LOW_STOCK_THRESHOLD);
